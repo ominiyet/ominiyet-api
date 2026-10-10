@@ -46,7 +46,9 @@ public class SecurityConfig {
             "/api/v1/public/**",
             "/actuator/health",
             "/actuator/info",
-            "/error"
+            "/error",
+            "/test/**",
+            "/api/test/**"
     };
 
     @Bean
