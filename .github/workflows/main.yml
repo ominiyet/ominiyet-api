@@ -36,8 +36,6 @@ jobs:
           REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
           MAIL_HOST=${{ secrets.MAIL_HOST }}
           JWT_SECRET=${{ secrets.JWT_SECRET }}
-          HOST_INIT_EMAIL=${{ secrets.HOST_INIT_EMAIL }}
-          HOST_INIT_PASSWORD=${{ secrets.HOST_INIT_PASSWORD }}
           R2_ACCESS_KEY_ID=${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_KEY=${{ secrets.R2_SECRET_KEY }}
           EOF

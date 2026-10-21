@@ -8,7 +8,6 @@ import com.ominiyet.system.repository.auth.RoleRepository;
 import com.ominiyet.system.repository.auth.UserRepository;
 import com.ominiyet.system.util.PhoneUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -38,23 +37,12 @@ public class DataInitializer implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Value("${app.init.host.phone:714911257}")
-    private String hostPhone;
-
-    @Value("${app.init.host.country-code:+94}")
-    private String hostCountryCode;
-
-    @Value("${app.init.host.first-name:Hasika}")
-    private String hostFirstName;
-
-    @Value("${app.init.host.last-name:Sandaruwan}")
-    private String hostLastName;
-
-    @Value("${app.init.host.email:hasikasandaruwan.info@gmail.com}")
-    private String hostEmail;
-
-    @Value("${app.init.host.password:Hasika@1234}")
-    private String hostPassword;
+    private static final String HOST_PHONE = "714911257";
+    private static final String HOST_COUNTRY_CODE = "+94";
+    private static final String HOST_FIRST_NAME = "Hasika";
+    private static final String HOST_LAST_NAME = "Sandaruwan";
+    private static final String HOST_EMAIL = "hasikasandaruwan.info@gmail.com";
+    private static final String HOST_PASSWORD = "Hasika@1234";
 
     private static final Map<String, String> SYSTEM_ROLES = Map.of(
             "HOST",    "Host Administrator",
@@ -90,7 +78,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private void seedHostUser() {
         // Normalize host phone: support "+94 0714911257", "0714911257", "714911257", etc.
-        String cleaned = hostPhone.trim().replaceAll("[\\s\\-\\(\\)]", "");
+        String cleaned = HOST_PHONE.trim().replaceAll("[\\s\\-\\(\\)]", "");
         String rawPhone;
         if (cleaned.startsWith("+")) {
             if (cleaned.startsWith("+940")) {
@@ -100,7 +88,7 @@ public class DataInitializer implements CommandLineRunner {
             }
         } else {
             String nationalWithoutZero = cleaned.replaceFirst("^0+", "");
-            rawPhone = hostCountryCode.trim() + nationalWithoutZero;
+            rawPhone = HOST_COUNTRY_CODE.trim() + nationalWithoutZero;
         }
 
         PhoneUtil.ParsedPhone parsed;
@@ -117,69 +105,47 @@ public class DataInitializer implements CommandLineRunner {
         List<Role> allRoles = roleRepository.findAllByNameIn(
                 List.of("HOST", "ADMIN", "USER", "MANAGER"));
 
-        User existingHost = userRepository.findByEmail(hostEmail)
+        // Locate existing host: by email, by phone, or by existing HOST role
+        User existingHost = userRepository.findByEmail(HOST_EMAIL)
                 .or(() -> userRepository.findByContactNumberAndDialCode(localNumber, callingCode))
+                .or(() -> userRepository.findAllByRoleName("HOST").stream().findFirst())
                 .orElse(null);
 
         if (existingHost != null) {
-            boolean updated = false;
-            if (!hostEmail.equalsIgnoreCase(existingHost.getEmail())) {
-                existingHost.setEmail(hostEmail);
-                updated = true;
-            }
-            if (!existingHost.isEmailVerified()) {
-                existingHost.setEmailVerified(true);
-                updated = true;
-            }
-            if (existingHost.getPasswordHash() == null || !passwordEncoder.matches(hostPassword, existingHost.getPasswordHash())) {
-                existingHost.setPasswordHash(passwordEncoder.encode(hostPassword));
-                updated = true;
-            }
-            if (!hostFirstName.equals(existingHost.getFirstName()) || !hostLastName.equals(existingHost.getLastName())) {
-                existingHost.setFirstName(hostFirstName);
-                existingHost.setLastName(hostLastName);
-                updated = true;
-            }
-            if (!localNumber.equals(existingHost.getContactNumber()) || !callingCode.equals(existingHost.getDialCode())) {
-                existingHost.setContactNumber(localNumber);
-                existingHost.setDialCode(callingCode);
-                existingHost.setCountryCode(parsed.countryCode());
-                updated = true;
-            }
-            if (!existingHost.isContactVerified()) {
-                existingHost.setContactVerified(true);
-                updated = true;
-            }
-            if (!existingHost.isActive()) {
-                existingHost.setActive(true);
-                updated = true;
-            }
+            existingHost.setEmail(HOST_EMAIL);
+            existingHost.setPasswordHash(passwordEncoder.encode(HOST_PASSWORD));
+            existingHost.setFirstName(HOST_FIRST_NAME);
+            existingHost.setLastName(HOST_LAST_NAME);
+            existingHost.setContactNumber(localNumber);
+            existingHost.setDialCode(callingCode);
+            existingHost.setCountryCode(parsed.countryCode());
+            existingHost.setActive(true);
+            existingHost.setEmailVerified(true);
+            existingHost.setContactVerified(true);
+            existingHost.setDeleted(false);
+            existingHost.setDeletedAt(null);
+            existingHost.resetFailedAttempts();
+            existingHost.setAuthProvider(AuthProvider.EMAIL_PASSWORD);
 
             for (Role role : allRoles) {
                 boolean hasRole = existingHost.getUserRoles().stream()
                         .anyMatch(ur -> ur.getRole().getName().equals(role.getName()));
                 if (!hasRole) {
                     existingHost.getUserRoles().add(UserRole.builder().user(existingHost).role(role).build());
-                    updated = true;
                 }
             }
 
-            if (updated) {
-                userRepository.save(existingHost);
-                log.info("DataInitializer: updated and verified HOST account '{}' with phone +{}{}",
-                        hostEmail, callingCode, localNumber);
-            } else {
-                log.info("DataInitializer: HOST account '{}' (+{}{}) already exists and is up to date.",
-                        hostEmail, callingCode, localNumber);
-            }
+            userRepository.save(existingHost);
+            log.info("DataInitializer: verified, unlocked, and activated HOST account '{}' (+{}{}) with hardcoded credentials.",
+                    HOST_EMAIL, callingCode, localNumber);
             return;
         }
 
         User host = User.builder()
-                .firstName(hostFirstName)
-                .lastName(hostLastName)
-                .email(hostEmail)
-                .passwordHash(passwordEncoder.encode(hostPassword))
+                .firstName(HOST_FIRST_NAME)
+                .lastName(HOST_LAST_NAME)
+                .email(HOST_EMAIL)
+                .passwordHash(passwordEncoder.encode(HOST_PASSWORD))
                 .emailVerified(true)
                 .contactNumber(localNumber)
                 .dialCode(callingCode)
@@ -187,6 +153,8 @@ public class DataInitializer implements CommandLineRunner {
                 .authProvider(AuthProvider.EMAIL_PASSWORD)
                 .contactVerified(true)
                 .isActive(true)
+                .isDeleted(false)
+                .failedLoginAttempts(0)
                 .build();
 
         for (Role role : allRoles) {
@@ -199,7 +167,7 @@ public class DataInitializer implements CommandLineRunner {
 
         userRepository.save(host);
 
-        log.info("DataInitializer: HOST account created for {} {} ({})",
-                hostFirstName, hostLastName, parsed.e164());
+        log.info("DataInitializer: HOST account created for {} {} ({}) with hardcoded credentials.",
+                HOST_FIRST_NAME, HOST_LAST_NAME, parsed.e164());
     }
 }
