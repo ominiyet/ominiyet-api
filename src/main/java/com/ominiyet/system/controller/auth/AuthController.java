@@ -22,51 +22,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // ── Email Signup ──────────────────────────────────────────────────────────
-
-    @PostMapping("/signup/email")
-    public ResponseEntity<ApiResponse<OtpSentResponse>> emailSignup(
-            @Valid @RequestBody EmailSignupRequest request,
-            HttpServletRequest httpRequest) {
-
-        OtpSentResponse result = authService.emailSignup(request, httpRequest);
-        return ResponseEntity.ok(
-                ApiResponse.ok("Registration started. Please verify your email.", result));
-    }
-
-    // ── Phone Signup ──────────────────────────────────────────────────────────
-
-    @PostMapping("/signup/phone")
-    public ResponseEntity<ApiResponse<OtpSentResponse>> phoneSignup(
-            @Valid @RequestBody PhoneSignupRequest request,
-            HttpServletRequest httpRequest) {
-
-        OtpSentResponse result = authService.phoneSignup(request, httpRequest);
-        return ResponseEntity.ok(
-                ApiResponse.ok("OTP sent. Please verify your phone number.", result));
-    }
-
-    @PostMapping("/signup/verify-otp")
-    public ResponseEntity<ApiResponse<AuthTokenResponse>> verifyPhoneSignupOtp(
-            @Valid @RequestBody VerifyPhoneOtpRequest request,
-            HttpServletRequest httpRequest) {
-
-        AuthTokenResponse token = authService.verifyPhoneSignupOtp(request, httpRequest);
-        return ResponseEntity.ok(
-                ApiResponse.ok("Phone verified. Welcome to Ominiyet Villa!", token));
-    }
-
-    @PostMapping("/signup/phone/resend")
-    public ResponseEntity<ApiResponse<OtpSentResponse>> resendPhoneSignupOtp(
-            @Valid @RequestBody PhoneLoginRequest request,
-            HttpServletRequest httpRequest) {
-
-        OtpSentResponse result = authService.resendPhoneSignupOtp(request, httpRequest);
-        return ResponseEntity.ok(
-                ApiResponse.ok("A new code has been sent to your phone.", result));
-    }
-
-    // ── Email Login ───────────────────────────────────────────────────────────
+    // ── Email Login (Email & Password Only) ───────────────────────────────────
 
     @PostMapping("/login/email")
     public ResponseEntity<ApiResponse<AuthTokenResponse>> emailLogin(
@@ -75,55 +31,6 @@ public class AuthController {
 
         AuthTokenResponse token = authService.emailLogin(request, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Login successful.", token));
-    }
-
-    // ── Phone Login ───────────────────────────────────────────────────────────
-
-    @PostMapping("/login/phone")
-    public ResponseEntity<ApiResponse<OtpSentResponse>> sendLoginOtp(
-            @Valid @RequestBody PhoneLoginRequest request,
-            HttpServletRequest httpRequest) {
-
-        OtpSentResponse result = authService.sendLoginOtp(request, httpRequest);
-        return ResponseEntity.ok(ApiResponse.ok("OTP sent to your phone.", result));
-    }
-
-    @PostMapping("/login/verify-otp")
-    public ResponseEntity<ApiResponse<AuthTokenResponse>> verifyLoginOtp(
-            @Valid @RequestBody VerifyPhoneOtpRequest request,
-            HttpServletRequest httpRequest) {
-
-        AuthTokenResponse token = authService.verifyLoginOtp(request, httpRequest);
-        return ResponseEntity.ok(ApiResponse.ok("Login successful.", token));
-    }
-
-    @PostMapping("/login/phone/resend")
-    public ResponseEntity<ApiResponse<OtpSentResponse>> resendLoginOtp(
-            @Valid @RequestBody PhoneLoginRequest request,
-            HttpServletRequest httpRequest) {
-
-        OtpSentResponse result = authService.sendLoginOtp(request, httpRequest);
-        return ResponseEntity.ok(ApiResponse.ok("A new OTP has been sent to your phone.", result));
-    }
-
-    // ── Email Verification ────────────────────────────────────────────────────
-
-    @PostMapping("/verify-email")
-    public ResponseEntity<ApiResponse<AuthTokenResponse>> verifyEmail(
-            @Valid @RequestBody VerifyEmailRequest request,
-            HttpServletRequest httpRequest) {
-
-        AuthTokenResponse token = authService.verifyEmail(request, httpRequest);
-        return ResponseEntity.ok(ApiResponse.ok("Email verified successfully.", token));
-    }
-
-    @PostMapping("/verify-email/resend")
-    public ResponseEntity<ApiResponse<OtpSentResponse>> resendEmailVerification(
-            @Valid @RequestBody ResendOrRequestByEmailRequest request,
-            HttpServletRequest httpRequest) {
-
-        OtpSentResponse result = authService.resendEmailVerification(request, httpRequest);
-        return ResponseEntity.ok(ApiResponse.ok("Verification code resent.", result));
     }
 
     // ── Forgot / Reset Password ───────────────────────────────────────────────
