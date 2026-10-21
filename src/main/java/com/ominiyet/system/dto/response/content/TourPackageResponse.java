@@ -19,17 +19,28 @@ public class TourPackageResponse {
     private String slug;
     private String title;
     private String category;
+    private String categoryLabel;
     private String badgeText;
     private String badgeColor;
-    private String imageUrl;
-    private String galleryImages;
-    private String meta;
-    private String inclusions;
-    private String description;
+    private String days;
+    private String pax;
+    private String vehicleType;
     private String price;
     private String pricePer;
+    private String imageUrl;
+    private String galleryImages;
     private String youtubeVideoUrl;
-    private String itineraryDetails;
+    private String route;
+    private String overview;
+    private String inclusions;
+    private String itinerary;
+    private String hotels;
+
+    // Geolocation
+    private String locationName;
+    private Double latitude;
+    private Double longitude;
+
     private Integer displayOrder;
     private boolean isActive;
     private LocalDateTime createdAt;
@@ -42,17 +53,25 @@ public class TourPackageResponse {
                 .slug(entity.getSlug())
                 .title(entity.getTitle())
                 .category(entity.getCategory())
+                .categoryLabel(entity.getCategoryLabel())
                 .badgeText(entity.getBadgeText())
                 .badgeColor(entity.getBadgeColor())
-                .imageUrl(entity.getImageUrl())
-                .galleryImages(entity.getGalleryImages())
-                .meta(entity.getMeta())
-                .inclusions(entity.getInclusions())
-                .description(entity.getDescription())
+                .days(entity.getDays())
+                .pax(entity.getPax())
+                .vehicleType(entity.getVehicleType())
                 .price(entity.getPrice())
                 .pricePer(entity.getPricePer())
+                .imageUrl(entity.getImageUrl())
+                .galleryImages(entity.getGalleryImages())
                 .youtubeVideoUrl(entity.getYoutubeVideoUrl())
-                .itineraryDetails(entity.getItineraryDetails())
+                .route(entity.getRoute())
+                .overview(entity.getOverview())
+                .inclusions(entity.getInclusions())
+                .itinerary(entity.getItinerary())
+                .hotels(entity.getHotels())
+                .locationName(entity.getLocationName())
+                .latitude(entity.getLatitude())
+                .longitude(entity.getLongitude())
                 .displayOrder(entity.getDisplayOrder())
                 .isActive(entity.isActive())
                 .createdAt(entity.getCreatedAt())

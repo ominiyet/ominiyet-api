@@ -16,9 +16,9 @@ import java.util.UUID;
     name = "tour_packages",
     indexes = {
         @Index(name = "idx_pkg_slug", columnList = "slug", unique = true),
-        @Index(name = "idx_pkg_category", columnList = "category"),
         @Index(name = "idx_pkg_display_order", columnList = "display_order"),
-        @Index(name = "idx_pkg_is_active", columnList = "is_active")
+        @Index(name = "idx_pkg_is_active", columnList = "is_active"),
+        @Index(name = "idx_pkg_category", columnList = "category")
     }
 )
 @Getter
@@ -35,50 +35,78 @@ public class TourPackage {
     @Column(name = "id", updatable = false, nullable = false, length = 36)
     private UUID id;
 
-    @Column(name = "slug", nullable = false, unique = true, length = 100)
+    @Column(name = "slug", nullable = false, unique = true, length = 120)
     private String slug;
 
     @Column(name = "title", nullable = false, length = 255)
-    private String title; // e.g. "Cultural Triangle & Hill Country Explorer"
+    private String title;
 
     @Column(name = "category", nullable = false, length = 50)
-    private String category; // e.g. "cultural", "beach", "wildlife", "honeymoon", "adventure"
+    private String category; // e.g. cultural, beach, wildlife, honeymoon, adventure
 
-    @Column(name = "badge_text", length = 50)
-    private String badgeText; // e.g. "★ Bestseller", "Popular"
+    @Column(name = "category_label", length = 100)
+    private String categoryLabel;
 
-    @Column(name = "badge_color", length = 20)
-    private String badgeColor; // e.g. "amber", "teal", "blue"
+    @Column(name = "badge_text", length = 100)
+    private String badgeText;
+
+    @Column(name = "badge_color", length = 50)
+    private String badgeColor; // amber, teal, purple, blue, orange
+
+    @Column(name = "days", nullable = false, length = 100)
+    private String days; // e.g. 7 Days / 6 Nights
+
+    @Column(name = "pax", length = 100)
+    private String pax; // e.g. 2 – 8 Pax (Private)
+
+    @Column(name = "vehicle_type", length = 255)
+    private String vehicleType; // e.g. Private A/C Sedan or VIP Van
+
+    @Column(name = "price", length = 100)
+    private String price; // e.g. 680 or $680
+
+    @Column(name = "price_per", length = 100)
+    private String pricePer; // e.g. per person
 
     @Column(name = "image_url", nullable = false, length = 2048)
-    private String imageUrl; // Cloudflare R2 URL
+    private String imageUrl;
 
+    @Lob
     @Column(name = "gallery_images", columnDefinition = "TEXT")
-    private String galleryImages; // Comma-separated R2 URLs
+    private String galleryImages; // Comma-separated URLs or JSON
 
-    @Column(name = "meta", nullable = false, length = 100)
-    private String meta; // e.g. "📅 7D / 6N · 👥 2–12 Pax · 🚗 Private"
+    @Column(name = "youtube_video_url", length = 2048)
+    private String youtubeVideoUrl;
 
-    @Column(name = "inclusions", nullable = false, length = 500)
-    private String inclusions; // e.g. "🏨 Hotel, 🍳 Breakfast, 🧭 Guide, 🎟️ Entrances"
-
-    @Lob
-    @Column(name = "description", columnDefinition = "TEXT")
-    private String description;
-
-    @Column(name = "price", nullable = false, length = 50)
-    private String price; // e.g. "$680"
-
-    @Column(name = "price_per", nullable = false, length = 50)
-    private String pricePer; // e.g. "/ person"
-
-    @Column(name = "youtube_video_url", length = 1024)
-    private String youtubeVideoUrl; // Strictly YouTube tour preview
+    @Column(name = "route", length = 500)
+    private String route;
 
     @Lob
-    @Column(name = "itinerary_details", columnDefinition = "TEXT")
-    private String itineraryDetails; // Foreigner full itinerary: Day-by-Day schedule, hotel tiers, private chauffeur info
+    @Column(name = "overview", columnDefinition = "TEXT")
+    private String overview;
 
+    @Lob
+    @Column(name = "inclusions", columnDefinition = "TEXT")
+    private String inclusions; // Newline or comma separated list
+
+    @Lob
+    @Column(name = "itinerary", columnDefinition = "TEXT")
+    private String itinerary; // JSON array string or formatted steps
+
+    @Column(name = "hotels", length = 500)
+    private String hotels;
+
+    // --- Geolocation ---
+    @Column(name = "location_name", length = 255)
+    private String locationName;
+
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
+    // --- Sorting & Status ---
     @Builder.Default
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder = 1;

@@ -11,11 +11,15 @@ import java.util.UUID;
 @Repository
 public interface TourPackageRepository extends JpaRepository<TourPackage, UUID> {
 
+    List<TourPackage> findAllByIsActiveTrueOrderByDisplayOrderAsc();
+
     List<TourPackage> findAllByOrderByDisplayOrderAsc();
 
-    List<TourPackage> findAllByIsActiveTrueOrderByDisplayOrderAsc();
+    Optional<TourPackage> findBySlug(String slug);
 
     List<TourPackage> findAllByCategoryAndIsActiveTrueOrderByDisplayOrderAsc(String category);
 
-    Optional<TourPackage> findBySlug(String slug);
+    boolean existsBySlug(String slug);
+
+    boolean existsBySlugAndIdNot(String slug, UUID id);
 }

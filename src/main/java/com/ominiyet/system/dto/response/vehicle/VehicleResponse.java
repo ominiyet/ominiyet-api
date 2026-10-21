@@ -28,6 +28,11 @@ public class VehicleResponse {
     private List<String> specList;
     private String features;
     private List<String> featureList;
+    private String notAllowedThings;
+    private List<String> notAllowedList;
+    private String galleryImages;
+    private List<String> galleryImageList;
+    private String videoUrl;
     private String recommendedFor;
     private Integer displayOrder;
     private boolean isActive;

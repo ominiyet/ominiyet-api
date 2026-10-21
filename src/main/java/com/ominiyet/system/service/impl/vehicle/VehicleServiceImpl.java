@@ -52,9 +52,17 @@ public class VehicleServiceImpl implements VehicleService {
     @Transactional(readOnly = true)
     public VehicleResponse getVehicleBySlug(String slug) {
         Vehicle vehicle = vehicleRepository.findBySlug(slug)
-                .orElseThrow(() -> new NotFoundException("Vehicle not found with slug: " + slug));
+                .or(() -> {
+                    try {
+                        return vehicleRepository.findById(UUID.fromString(slug));
+                    } catch (IllegalArgumentException e) {
+                        return Optional.empty();
+                    }
+                })
+                .orElseThrow(() -> new NotFoundException("Vehicle not found with slug or ID: " + slug));
         return mapToResponse(vehicle);
     }
+
 
     @Override
     public VehicleResponse createVehicle(VehicleRequest request) {
@@ -77,6 +85,9 @@ public class VehicleServiceImpl implements VehicleService {
                 .description(request.getDescription())
                 .specs(request.getSpecs())
                 .features(request.getFeatures())
+                .notAllowedThings(request.getNotAllowedThings())
+                .galleryImages(request.getGalleryImages())
+                .videoUrl(request.getVideoUrl())
                 .recommendedFor(request.getRecommendedFor())
                 .displayOrder(nextOrder)
                 .isActive(request.getIsActive() == null || request.getIsActive())
@@ -107,6 +118,9 @@ public class VehicleServiceImpl implements VehicleService {
         vehicle.setDescription(request.getDescription());
         vehicle.setSpecs(request.getSpecs());
         vehicle.setFeatures(request.getFeatures());
+        vehicle.setNotAllowedThings(request.getNotAllowedThings());
+        vehicle.setGalleryImages(request.getGalleryImages());
+        vehicle.setVideoUrl(request.getVideoUrl());
         vehicle.setRecommendedFor(request.getRecommendedFor());
 
         if (request.getDisplayOrder() != null) {
@@ -167,6 +181,20 @@ public class VehicleServiceImpl implements VehicleService {
                         .collect(Collectors.toList())
                 : Collections.emptyList();
 
+        List<String> notAllowedList = (v.getNotAllowedThings() != null && !v.getNotAllowedThings().isBlank())
+                ? Arrays.stream(v.getNotAllowedThings().split("[,\\n]"))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .collect(Collectors.toList())
+                : Collections.emptyList();
+
+        List<String> galleryImageList = (v.getGalleryImages() != null && !v.getGalleryImages().isBlank())
+                ? Arrays.stream(v.getGalleryImages().split("[,\\n]"))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .collect(Collectors.toList())
+                : Collections.emptyList();
+
         return VehicleResponse.builder()
                 .id(v.getId())
                 .slug(v.getSlug())
@@ -183,6 +211,11 @@ public class VehicleServiceImpl implements VehicleService {
                 .specList(specList)
                 .features(v.getFeatures())
                 .featureList(featureList)
+                .notAllowedThings(v.getNotAllowedThings())
+                .notAllowedList(notAllowedList)
+                .galleryImages(v.getGalleryImages())
+                .galleryImageList(galleryImageList)
+                .videoUrl(v.getVideoUrl())
                 .recommendedFor(v.getRecommendedFor())
                 .displayOrder(v.getDisplayOrder())
                 .isActive(v.isActive())

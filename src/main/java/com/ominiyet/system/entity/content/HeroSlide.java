@@ -36,6 +36,9 @@ public class HeroSlide {
     @Column(name = "image_url", nullable = false, length = 2048)
     private String imageUrl;
 
+    @Column(name = "mobile_image_url", length = 2048)
+    private String mobileImageUrl;
+
     @Column(name = "location", nullable = false, length = 255)
     private String location;
 
@@ -78,6 +81,31 @@ public class HeroSlide {
     @Builder.Default
     @Column(name = "show_secondary_button", nullable = false)
     private boolean showSecondaryButton = true;
+
+    // ── Dedicated WhatsApp & Telegram Channels ──
+    @Builder.Default
+    @Column(name = "whatsapp_text", length = 100)
+    private String whatsappText = "WhatsApp";
+
+    @Builder.Default
+    @Column(name = "whatsapp_link", length = 500)
+    private String whatsappLink = "https://wa.me/94706459413";
+
+    @Builder.Default
+    @Column(name = "show_whatsapp", nullable = false)
+    private boolean showWhatsapp = true;
+
+    @Builder.Default
+    @Column(name = "telegram_text", length = 100)
+    private String telegramText = "Telegram";
+
+    @Builder.Default
+    @Column(name = "telegram_link", length = 500)
+    private String telegramLink = "https://t.me/+94706459413";
+
+    @Builder.Default
+    @Column(name = "show_telegram", nullable = false)
+    private boolean showTelegram = true;
 
     // ── Destination Sidebar Thumbnail ────────────────────────────────────
     @Column(name = "destination_name", length = 100)

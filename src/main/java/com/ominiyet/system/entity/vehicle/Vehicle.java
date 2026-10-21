@@ -71,7 +71,18 @@ public class Vehicle {
 
     @Lob
     @Column(name = "features", columnDefinition = "TEXT")
-    private String features; // Comma-separated features/inclusions
+    private String features; // Comma-separated or newline-separated features/inclusions
+
+    @Lob
+    @Column(name = "not_allowed_things", columnDefinition = "TEXT")
+    private String notAllowedThings; // Comma-separated or newline-separated restrictions/rules
+
+    @Lob
+    @Column(name = "gallery_images", columnDefinition = "TEXT")
+    private String galleryImages; // Comma or newline-separated URLs
+
+    @Column(name = "video_url", length = 2048)
+    private String videoUrl; // Walkthrough video URL
 
     @Column(name = "recommended_for", length = 255)
     private String recommendedFor;

@@ -15,11 +15,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/admin/uploads")
-@RequiredArgsConstructor
 @Slf4j
 public class AdminUploadController {
 
     private final StorageService storageService;
+
+    public AdminUploadController(StorageService storageService) {
+        this.storageService = storageService;
+    }
 
     /**
      * Upload a single image file.
@@ -32,6 +35,19 @@ public class AdminUploadController {
         log.info("Admin uploading single image: {} to folder: {}", file.getOriginalFilename(), folder);
         String url = storageService.uploadFile(file, folder);
         return ResponseEntity.ok(ApiResponse.ok("Image uploaded successfully.", Map.of("url", url)));
+    }
+
+    /**
+     * Upload a single video file to R2.
+     */
+    @PostMapping(value = "/video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('HOST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<Map<String, String>>> uploadVideo(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "folder", required = false, defaultValue = "videos") String folder) {
+        log.info("Admin uploading single video: {} to folder: {}", file.getOriginalFilename(), folder);
+        String url = storageService.uploadFile(file, folder);
+        return ResponseEntity.ok(ApiResponse.ok("Video uploaded successfully.", Map.of("url", url)));
     }
 
     /**

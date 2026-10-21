@@ -1,13 +1,17 @@
 package com.ominiyet.system.controller.user;
 
+import com.ominiyet.system.dto.request.user.PhoneInviteRequest;
+import com.ominiyet.system.dto.request.user.PhoneInviteVerifyRequest;
 import com.ominiyet.system.dto.request.user.UserCreateRequest;
 import com.ominiyet.system.dto.request.user.UserPasswordResetRequest;
 import com.ominiyet.system.dto.request.user.UserRoleUpdateRequest;
 import com.ominiyet.system.dto.request.user.UserStatusUpdateRequest;
 import com.ominiyet.system.dto.request.user.UserUpdateRequest;
+import com.ominiyet.system.dto.response.OtpSentResponse;
 import com.ominiyet.system.dto.response.user.UserResponse;
 import com.ominiyet.system.service.user.UserService;
 import com.ominiyet.system.util.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -86,6 +90,43 @@ public class UserController {
         UserResponse response = userService.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created("User created successfully.", response));
+    }
+
+    /**
+     * Initiate user invitation by sending a verification OTP to phone (Host/Admin role required)
+     */
+    @PostMapping("/phone-invite/initiate")
+    @PreAuthorize("hasAnyRole('HOST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<OtpSentResponse>> initiatePhoneInvite(
+            @Valid @RequestBody PhoneInviteRequest request,
+            HttpServletRequest httpReq) {
+
+        log.info("Admin initiated phone invite for {} {} ({})", request.getFirstName(), request.getLastName(), request.getPhone());
+        OtpSentResponse response = userService.initiatePhoneInvite(request, getIp(httpReq));
+        return ResponseEntity.ok(ApiResponse.ok("Verification code sent to user phone.", response));
+    }
+
+    /**
+     * Complete user creation by verifying phone OTP (Host/Admin role required)
+     */
+    @PostMapping("/phone-invite/verify")
+    @PreAuthorize("hasAnyRole('HOST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<UserResponse>> verifyPhoneInvite(
+            @Valid @RequestBody PhoneInviteVerifyRequest request) {
+
+        log.info("Admin verifying phone invite for phone {}", request.getPhone());
+        UserResponse response = userService.verifyPhoneInvite(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.created("User successfully verified and created via Phone OTP.", response));
+    }
+
+    private String getIp(HttpServletRequest request) {
+        if (request == null) return "127.0.0.1";
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        return ip != null && ip.contains(",") ? ip.split(",")[0].trim() : ip;
     }
 
     /**

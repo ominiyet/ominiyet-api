@@ -52,6 +52,15 @@ public class IslandEvent {
     @Column(name = "description", nullable = false, length = 1000)
     private String description;
 
+    @Column(name = "event_date")
+    private java.time.LocalDate eventDate;
+
+    @Column(name = "end_date")
+    private java.time.LocalDate endDate;
+
+    @Column(name = "category", length = 50)
+    private String category; // e.g. "POYA", "FESTIVAL", "WILDLIFE", "HOLIDAY", "SURFING"
+
     @Column(name = "location", nullable = false, length = 255)
     private String location; // e.g. "Kandy · 10 Nights"
 

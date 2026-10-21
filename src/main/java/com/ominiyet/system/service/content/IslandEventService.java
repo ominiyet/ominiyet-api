@@ -25,4 +25,6 @@ public interface IslandEventService {
     IslandEventResponse toggleActive(UUID id);
 
     void reorderEvents(List<UUID> ids);
+
+    List<IslandEventResponse> syncSriLankaCalendar(int year);
 }

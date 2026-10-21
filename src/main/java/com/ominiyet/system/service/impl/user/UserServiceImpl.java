@@ -1,22 +1,29 @@
 package com.ominiyet.system.service.impl.user;
 
+import com.ominiyet.system.dto.request.user.PhoneInviteRequest;
+import com.ominiyet.system.dto.request.user.PhoneInviteVerifyRequest;
 import com.ominiyet.system.dto.request.user.UserCreateRequest;
 import com.ominiyet.system.dto.request.user.UserPasswordResetRequest;
 import com.ominiyet.system.dto.request.user.UserRoleUpdateRequest;
 import com.ominiyet.system.dto.request.user.UserStatusUpdateRequest;
 import com.ominiyet.system.dto.request.user.UserUpdateRequest;
+import com.ominiyet.system.dto.response.OtpSentResponse;
 import com.ominiyet.system.dto.response.user.UserResponse;
 import com.ominiyet.system.entity.auth.Role;
 import com.ominiyet.system.entity.auth.User;
 import com.ominiyet.system.entity.auth.UserRole;
 import com.ominiyet.system.enums.auth.AuthProvider;
+import com.ominiyet.system.enums.auth.TokenType;
 import com.ominiyet.system.exceptions.ConflictException;
 import com.ominiyet.system.exceptions.NotFoundException;
 import com.ominiyet.system.repository.auth.RoleRepository;
 import com.ominiyet.system.repository.auth.UserRepository;
+import com.ominiyet.system.service.auth.OtpService;
 import com.ominiyet.system.service.user.UserService;
+import com.ominiyet.system.util.PhoneUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +40,11 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PhoneUtil phoneUtil;
+    private final OtpService otpService;
+
+    @Value("${app.notify.enabled:false}")
+    private boolean notifyEnabled;
 
     @Override
     @Transactional(readOnly = true)
@@ -147,6 +159,94 @@ public class UserServiceImpl implements UserService {
 
         User saved = userRepository.save(user);
         log.info("User created successfully with ID: {}", saved.getId());
+        return mapToResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public OtpSentResponse initiatePhoneInvite(PhoneInviteRequest request, String ipAddress) {
+        log.info("Admin initiated phone invite for {} {} ({})", request.getFirstName(), request.getLastName(), request.getPhone());
+
+        String defaultDial = request.getDialCode() != null ? request.getDialCode().replace("+", "").trim() : "94";
+        String cleanPhone = request.getPhone().replaceFirst("^0+", "").trim();
+        String raw = "+" + defaultDial + cleanPhone;
+        PhoneUtil.ParsedPhone parsed = phoneUtil.parseAndValidate(raw);
+        String localNumber = parsed.subscriberNumber();
+        String callingCode = parsed.callingCode().replace("+", "");
+
+        Optional<User> existingOpt = userRepository.findByContactNumberAndDialCode(localNumber, callingCode);
+        User user;
+        if (existingOpt.isPresent()) {
+            user = existingOpt.get();
+            if (user.isActive() && user.isContactVerified()) {
+                throw new ConflictException("An active user with phone " + parsed.e164() + " already exists.");
+            }
+            user.setFirstName(request.getFirstName().trim());
+            user.setLastName(request.getLastName().trim());
+            if (request.getEmail() != null && !request.getEmail().isBlank()) {
+                user.setEmail(request.getEmail().trim().toLowerCase());
+            }
+            user.setCountryCode(parsed.countryCode());
+            user.setAuthProvider(AuthProvider.CONTACT_OTP);
+            user = userRepository.save(user);
+        } else {
+            user = User.builder()
+                    .firstName(request.getFirstName().trim())
+                    .lastName(request.getLastName().trim())
+                    .email(request.getEmail() != null && !request.getEmail().isBlank() ? request.getEmail().trim().toLowerCase() : null)
+                    .contactNumber(localNumber)
+                    .dialCode(callingCode)
+                    .countryCode(parsed.countryCode())
+                    .authProvider(AuthProvider.CONTACT_OTP)
+                    .contactVerified(false)
+                    .isActive(false)
+                    .userRoles(new HashSet<>())
+                    .build();
+            user = userRepository.save(user);
+        }
+
+        String rawCode = otpService.issuePhoneOtp(user, TokenType.PHONE_SIGNUP_OTP, ipAddress);
+
+        return new OtpSentResponse(
+                "A 6-digit verification code has been sent to " + PhoneUtil.mask(parsed.e164()),
+                PhoneUtil.mask(parsed.e164()),
+                300,
+                notifyEnabled ? null : rawCode
+        );
+    }
+
+    @Override
+    @Transactional(noRollbackFor = {com.ominiyet.system.exceptions.AuthException.class, com.ominiyet.system.exceptions.OtpExpiredException.class})
+    public UserResponse verifyPhoneInvite(PhoneInviteVerifyRequest request) {
+        log.info("Admin verifying phone invite OTP for phone {}", request.getPhone());
+
+        String defaultDial = request.getDialCode() != null ? request.getDialCode().replace("+", "").trim() : "94";
+        String cleanPhone = request.getPhone().replaceFirst("^0+", "").trim();
+        String raw = "+" + defaultDial + cleanPhone;
+        PhoneUtil.ParsedPhone parsed = phoneUtil.parseAndValidate(raw);
+        String localNumber = parsed.subscriberNumber();
+        String callingCode = parsed.callingCode().replace("+", "");
+
+        User user = userRepository.findByContactNumberAndDialCode(localNumber, callingCode)
+                .orElseThrow(() -> new NotFoundException("No pending invitation found for phone: " + parsed.e164()));
+
+        otpService.verifyOtp(user, TokenType.PHONE_SIGNUP_OTP, request.getOtp().trim());
+
+        user.setContactVerified(true);
+        user.setActive(true);
+
+        String targetRole = (request.getRole() != null && request.getRole().equalsIgnoreCase("ADMIN")) ? "ADMIN" : "USER";
+        Role role = roleRepository.findByName(targetRole)
+                .orElseThrow(() -> new NotFoundException("Role not found: " + targetRole));
+
+        user.getUserRoles().clear();
+        user.getUserRoles().add(UserRole.builder().user(user).role(role).build());
+        if ("ADMIN".equals(targetRole)) {
+            roleRepository.findByName("USER").ifPresent(r -> user.getUserRoles().add(UserRole.builder().user(user).role(r).build()));
+        }
+
+        User saved = userRepository.save(user);
+        log.info("Phone invite verified and user activated: {} (Role: {})", saved.getId(), targetRole);
         return mapToResponse(saved);
     }
 

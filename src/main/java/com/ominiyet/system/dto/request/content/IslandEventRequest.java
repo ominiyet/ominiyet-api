@@ -23,6 +23,13 @@ public class IslandEventRequest {
     @Size(max = 100, message = "Date text cannot exceed 100 characters")
     private String dateText;
 
+    private java.time.LocalDate eventDate;
+
+    private java.time.LocalDate endDate;
+
+    @Size(max = 50, message = "Category cannot exceed 50 characters")
+    private String category;
+
     @Size(max = 50, message = "Badge text cannot exceed 50 characters")
     private String badgeText;
 
@@ -48,5 +55,6 @@ public class IslandEventRequest {
 
     private Integer displayOrder;
 
+    @com.fasterxml.jackson.annotation.JsonAlias({"active", "isActive"})
     private Boolean isActive;
 }

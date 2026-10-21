@@ -52,6 +52,13 @@ public class VehicleRequest {
 
     private String features; // Comma-separated or newline-separated features
 
+    private String notAllowedThings; // Comma-separated or newline-separated rules/restrictions
+
+    private String galleryImages; // Comma or newline-separated image URLs
+
+    @Size(max = 2048, message = "Video URL must not exceed 2048 characters")
+    private String videoUrl;
+
     @Size(max = 255, message = "Recommended for text must not exceed 255 characters")
     private String recommendedFor;
 

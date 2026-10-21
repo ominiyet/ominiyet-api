@@ -35,6 +35,8 @@ public class WhySriLankaRequest {
 
     private String imageUrl;
 
+    private String videoUrl;
+
     private String galleryImages;
 
     private String bestTimeToVisit;

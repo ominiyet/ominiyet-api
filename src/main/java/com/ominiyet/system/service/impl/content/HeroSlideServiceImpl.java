@@ -53,6 +53,7 @@ public class HeroSlideServiceImpl implements HeroSlideService {
 
         HeroSlide slide = HeroSlide.builder()
                 .imageUrl(request.getImageUrl())
+                .mobileImageUrl(request.getMobileImageUrl())
                 .location(request.getLocation())
                 .label(request.getLabel())
                 .subTitle(request.getSubTitle())
@@ -64,6 +65,12 @@ public class HeroSlideServiceImpl implements HeroSlideService {
                 .secondaryButtonText(request.getSecondaryButtonText() != null ? request.getSecondaryButtonText() : "Chat on WhatsApp")
                 .secondaryButtonLink(request.getSecondaryButtonLink() != null ? request.getSecondaryButtonLink() : "https://wa.me/94706459413")
                 .showSecondaryButton(request.getShowSecondaryButton() != null ? request.getShowSecondaryButton() : true)
+                .whatsappText(request.getWhatsappText() != null ? request.getWhatsappText() : "WhatsApp")
+                .whatsappLink(request.getWhatsappLink() != null ? request.getWhatsappLink() : "https://wa.me/94706459413")
+                .showWhatsapp(request.getShowWhatsapp() != null ? request.getShowWhatsapp() : true)
+                .telegramText(request.getTelegramText() != null ? request.getTelegramText() : "Telegram")
+                .telegramLink(request.getTelegramLink() != null ? request.getTelegramLink() : "https://t.me/+94706459413")
+                .showTelegram(request.getShowTelegram() != null ? request.getShowTelegram() : true)
                 .destinationName(request.getDestinationName())
                 .destinationImage(request.getDestinationImage())
                 .build();
@@ -80,6 +87,7 @@ public class HeroSlideServiceImpl implements HeroSlideService {
                 .orElseThrow(() -> new NotFoundException("Hero slide not found with ID: " + id));
 
         slide.setImageUrl(request.getImageUrl());
+        slide.setMobileImageUrl(request.getMobileImageUrl());
         slide.setLocation(request.getLocation());
         slide.setLabel(request.getLabel());
         slide.setSubTitle(request.getSubTitle());
@@ -107,6 +115,24 @@ public class HeroSlideServiceImpl implements HeroSlideService {
         }
         if (request.getShowSecondaryButton() != null) {
             slide.setShowSecondaryButton(request.getShowSecondaryButton());
+        }
+        if (request.getWhatsappText() != null) {
+            slide.setWhatsappText(request.getWhatsappText());
+        }
+        if (request.getWhatsappLink() != null) {
+            slide.setWhatsappLink(request.getWhatsappLink());
+        }
+        if (request.getShowWhatsapp() != null) {
+            slide.setShowWhatsapp(request.getShowWhatsapp());
+        }
+        if (request.getTelegramText() != null) {
+            slide.setTelegramText(request.getTelegramText());
+        }
+        if (request.getTelegramLink() != null) {
+            slide.setTelegramLink(request.getTelegramLink());
+        }
+        if (request.getShowTelegram() != null) {
+            slide.setShowTelegram(request.getShowTelegram());
         }
         if (request.getDestinationName() != null) {
             slide.setDestinationName(request.getDestinationName());

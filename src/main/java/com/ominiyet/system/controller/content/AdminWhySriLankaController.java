@@ -17,11 +17,14 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/admin/why-sri-lanka")
-@RequiredArgsConstructor
 @Slf4j
 public class AdminWhySriLankaController {
 
     private final WhySriLankaService whySriLankaService;
+
+    public AdminWhySriLankaController(WhySriLankaService whySriLankaService) {
+        this.whySriLankaService = whySriLankaService;
+    }
 
     /**
      * Get all reasons (Active and Inactive) for Admin/Host console.

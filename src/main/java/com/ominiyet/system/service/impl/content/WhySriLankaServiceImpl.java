@@ -15,11 +15,14 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class WhySriLankaServiceImpl implements WhySriLankaService {
 
     private final WhySriLankaRepository whySriLankaRepository;
+
+    public WhySriLankaServiceImpl(WhySriLankaRepository whySriLankaRepository) {
+        this.whySriLankaRepository = whySriLankaRepository;
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -62,6 +65,7 @@ public class WhySriLankaServiceImpl implements WhySriLankaService {
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
                 .imageUrl(request.getImageUrl())
+                .videoUrl(request.getVideoUrl())
                 .galleryImages(request.getGalleryImages())
                 .bestTimeToVisit(request.getBestTimeToVisit())
                 .displayOrder(nextOrder)
@@ -89,6 +93,7 @@ public class WhySriLankaServiceImpl implements WhySriLankaService {
         reason.setLatitude(request.getLatitude());
         reason.setLongitude(request.getLongitude());
         reason.setImageUrl(request.getImageUrl());
+        reason.setVideoUrl(request.getVideoUrl());
         reason.setGalleryImages(request.getGalleryImages());
         reason.setBestTimeToVisit(request.getBestTimeToVisit());
 

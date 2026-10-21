@@ -78,4 +78,13 @@ public class AdminIslandEventController {
         islandEventService.reorderEvents(ids);
         return ResponseEntity.ok(ApiResponse.ok("Events reordered successfully.", null));
     }
+
+    @PostMapping("/sync-sri-lanka-calendar")
+    @PreAuthorize("hasAnyRole('HOST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<List<IslandEventResponse>>> syncSriLankaCalendar(
+            @RequestParam(defaultValue = "2026") int year) {
+        log.info("Admin syncing Sri Lanka Calendar for year: {}", year);
+        List<IslandEventResponse> events = islandEventService.syncSriLankaCalendar(year);
+        return ResponseEntity.ok(ApiResponse.ok("Sri Lanka Calendar synced successfully.", events));
+    }
 }

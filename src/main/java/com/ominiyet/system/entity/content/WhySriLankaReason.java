@@ -65,6 +65,9 @@ public class WhySriLankaReason {
     @Column(name = "image_url", length = 2048)
     private String imageUrl;
 
+    @Column(name = "video_url", length = 2048)
+    private String videoUrl;
+
     @Lob
     @Column(name = "gallery_images", columnDefinition = "TEXT")
     private String galleryImages;

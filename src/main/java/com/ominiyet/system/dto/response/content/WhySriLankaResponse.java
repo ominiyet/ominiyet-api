@@ -26,6 +26,7 @@ public class WhySriLankaResponse {
     private Double latitude;
     private Double longitude;
     private String imageUrl;
+    private String videoUrl;
     private String galleryImages;
     private String bestTimeToVisit;
     private Integer displayOrder;
@@ -47,6 +48,7 @@ public class WhySriLankaResponse {
                 .latitude(entity.getLatitude())
                 .longitude(entity.getLongitude())
                 .imageUrl(entity.getImageUrl())
+                .videoUrl(entity.getVideoUrl())
                 .galleryImages(entity.getGalleryImages())
                 .bestTimeToVisit(entity.getBestTimeToVisit())
                 .displayOrder(entity.getDisplayOrder())

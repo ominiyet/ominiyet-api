@@ -14,11 +14,14 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/public/why-sri-lanka")
-@RequiredArgsConstructor
 @Slf4j
 public class PublicWhySriLankaController {
 
     private final WhySriLankaService whySriLankaService;
+
+    public PublicWhySriLankaController(WhySriLankaService whySriLankaService) {
+        this.whySriLankaService = whySriLankaService;
+    }
 
     /**
      * Public endpoint to fetch active Why Sri Lanka reasons for guest-facing website.

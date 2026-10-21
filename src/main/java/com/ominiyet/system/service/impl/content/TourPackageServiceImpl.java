@@ -24,14 +24,11 @@ public class TourPackageServiceImpl implements TourPackageService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TourPackageResponse> getActivePackages(String category) {
-        List<TourPackage> packages;
-        if (category != null && !category.isBlank() && !"all".equalsIgnoreCase(category)) {
-            packages = tourPackageRepository.findAllByCategoryAndIsActiveTrueOrderByDisplayOrderAsc(category.toLowerCase());
-        } else {
-            packages = tourPackageRepository.findAllByIsActiveTrueOrderByDisplayOrderAsc();
-        }
-        return packages.stream().map(TourPackageResponse::fromEntity).collect(Collectors.toList());
+    public List<TourPackageResponse> getActivePackages() {
+        return tourPackageRepository.findAllByIsActiveTrueOrderByDisplayOrderAsc()
+                .stream()
+                .map(TourPackageResponse::fromEntity)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -62,41 +59,47 @@ public class TourPackageServiceImpl implements TourPackageService {
     @Override
     @Transactional
     public TourPackageResponse createPackage(TourPackageRequest request) {
-        String slug = request.getSlug();
-        if (slug == null || slug.isBlank()) {
-            slug = request.getTitle().toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+        String slug = generateSlug(request.getSlug(), request.getTitle());
+
+        if (tourPackageRepository.existsBySlug(slug)) {
+            slug = slug + "-" + UUID.randomUUID().toString().substring(0, 6);
         }
 
-        int order = request.getDisplayOrder() != null ? request.getDisplayOrder() : 1;
-        if (request.getDisplayOrder() == null) {
-            List<TourPackage> all = tourPackageRepository.findAllByOrderByDisplayOrderAsc();
-            if (!all.isEmpty()) {
-                order = all.get(all.size() - 1).getDisplayOrder() + 1;
-            }
+        Integer displayOrder = request.getDisplayOrder();
+        if (displayOrder == null) {
+            displayOrder = (int) (tourPackageRepository.count() + 1);
         }
 
         TourPackage pkg = TourPackage.builder()
                 .slug(slug)
-                .title(request.getTitle().trim())
-                .category(request.getCategory().toLowerCase().trim())
+                .title(request.getTitle())
+                .category(request.getCategory().toLowerCase())
+                .categoryLabel(request.getCategoryLabel())
                 .badgeText(request.getBadgeText())
-                .badgeColor(request.getBadgeColor() != null ? request.getBadgeColor() : "amber")
-                .imageUrl(request.getImageUrl().trim())
+                .badgeColor(request.getBadgeColor())
+                .days(request.getDays())
+                .pax(request.getPax())
+                .vehicleType(request.getVehicleType())
+                .price(request.getPrice())
+                .pricePer(request.getPricePer())
+                .imageUrl(request.getImageUrl())
                 .galleryImages(request.getGalleryImages())
-                .meta(request.getMeta().trim())
-                .inclusions(request.getInclusions().trim())
-                .description(request.getDescription())
-                .price(request.getPrice().trim())
-                .pricePer(request.getPricePer().trim())
                 .youtubeVideoUrl(request.getYoutubeVideoUrl())
-                .itineraryDetails(request.getItineraryDetails())
-                .displayOrder(order)
+                .route(request.getRoute())
+                .overview(request.getOverview())
+                .inclusions(request.getInclusions())
+                .itinerary(request.getItinerary())
+                .hotels(request.getHotels())
+                .locationName(request.getLocationName())
+                .latitude(request.getLatitude())
+                .longitude(request.getLongitude())
+                .displayOrder(displayOrder)
                 .isActive(request.getIsActive() != null ? request.getIsActive() : true)
                 .build();
 
-        pkg = tourPackageRepository.save(pkg);
-        log.info("Created TourPackage: {} (ID: {})", pkg.getTitle(), pkg.getId());
-        return TourPackageResponse.fromEntity(pkg);
+        TourPackage saved = tourPackageRepository.save(pkg);
+        log.info("Created TourPackage '{}' with ID {}", saved.getTitle(), saved.getId());
+        return TourPackageResponse.fromEntity(saved);
     }
 
     @Override
@@ -105,22 +108,33 @@ public class TourPackageServiceImpl implements TourPackageService {
         TourPackage pkg = tourPackageRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Tour package not found with ID: " + id));
 
-        if (request.getSlug() != null && !request.getSlug().isBlank()) {
-            pkg.setSlug(request.getSlug().trim());
+        String slug = generateSlug(request.getSlug(), request.getTitle());
+        if (tourPackageRepository.existsBySlugAndIdNot(slug, id)) {
+            slug = slug + "-" + UUID.randomUUID().toString().substring(0, 6);
         }
-        pkg.setTitle(request.getTitle().trim());
-        pkg.setCategory(request.getCategory().toLowerCase().trim());
+
+        pkg.setSlug(slug);
+        pkg.setTitle(request.getTitle());
+        pkg.setCategory(request.getCategory().toLowerCase());
+        pkg.setCategoryLabel(request.getCategoryLabel());
         pkg.setBadgeText(request.getBadgeText());
         pkg.setBadgeColor(request.getBadgeColor());
-        pkg.setImageUrl(request.getImageUrl().trim());
+        pkg.setDays(request.getDays());
+        pkg.setPax(request.getPax());
+        pkg.setVehicleType(request.getVehicleType());
+        pkg.setPrice(request.getPrice());
+        pkg.setPricePer(request.getPricePer());
+        pkg.setImageUrl(request.getImageUrl());
         pkg.setGalleryImages(request.getGalleryImages());
-        pkg.setMeta(request.getMeta().trim());
-        pkg.setInclusions(request.getInclusions().trim());
-        pkg.setDescription(request.getDescription());
-        pkg.setPrice(request.getPrice().trim());
-        pkg.setPricePer(request.getPricePer().trim());
         pkg.setYoutubeVideoUrl(request.getYoutubeVideoUrl());
-        pkg.setItineraryDetails(request.getItineraryDetails());
+        pkg.setRoute(request.getRoute());
+        pkg.setOverview(request.getOverview());
+        pkg.setInclusions(request.getInclusions());
+        pkg.setItinerary(request.getItinerary());
+        pkg.setHotels(request.getHotels());
+        pkg.setLocationName(request.getLocationName());
+        pkg.setLatitude(request.getLatitude());
+        pkg.setLongitude(request.getLongitude());
 
         if (request.getDisplayOrder() != null) {
             pkg.setDisplayOrder(request.getDisplayOrder());
@@ -129,9 +143,9 @@ public class TourPackageServiceImpl implements TourPackageService {
             pkg.setActive(request.getIsActive());
         }
 
-        pkg = tourPackageRepository.save(pkg);
-        log.info("Updated TourPackage: {} (ID: {})", pkg.getTitle(), pkg.getId());
-        return TourPackageResponse.fromEntity(pkg);
+        TourPackage updated = tourPackageRepository.save(pkg);
+        log.info("Updated TourPackage '{}' with ID {}", updated.getTitle(), updated.getId());
+        return TourPackageResponse.fromEntity(updated);
     }
 
     @Override
@@ -141,7 +155,7 @@ public class TourPackageServiceImpl implements TourPackageService {
             throw new NotFoundException("Tour package not found with ID: " + id);
         }
         tourPackageRepository.deleteById(id);
-        log.info("Deleted TourPackage with ID: {}", id);
+        log.info("Deleted TourPackage with ID {}", id);
     }
 
     @Override
@@ -150,22 +164,35 @@ public class TourPackageServiceImpl implements TourPackageService {
         TourPackage pkg = tourPackageRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Tour package not found with ID: " + id));
         pkg.setActive(!pkg.isActive());
-        pkg = tourPackageRepository.save(pkg);
-        log.info("Toggled TourPackage visibility: {} to {}", pkg.getTitle(), pkg.isActive());
-        return TourPackageResponse.fromEntity(pkg);
+        TourPackage saved = tourPackageRepository.save(pkg);
+        log.info("Toggled TourPackage '{}' active status to {}", saved.getTitle(), saved.isActive());
+        return TourPackageResponse.fromEntity(saved);
     }
 
     @Override
     @Transactional
-    public void reorderPackages(List<UUID> ids) {
-        for (int i = 0; i < ids.size(); i++) {
-            UUID id = ids.get(i);
+    public void reorderPackages(List<UUID> orderedIds) {
+        if (orderedIds == null || orderedIds.isEmpty()) return;
+        for (int i = 0; i < orderedIds.size(); i++) {
+            UUID id = orderedIds.get(i);
             int order = i + 1;
-            tourPackageRepository.findById(id).ifPresent(p -> {
-                p.setDisplayOrder(order);
-                tourPackageRepository.save(p);
+            tourPackageRepository.findById(id).ifPresent(pkg -> {
+                pkg.setDisplayOrder(order);
+                tourPackageRepository.save(pkg);
             });
         }
-        log.info("Reordered {} tour packages", ids.size());
+        log.info("Reordered {} tour packages", orderedIds.size());
+    }
+
+    private String generateSlug(String userSlug, String title) {
+        String base = (userSlug != null && !userSlug.isBlank()) ? userSlug : title;
+        if (base == null || base.isBlank()) {
+            return "package-" + UUID.randomUUID().toString().substring(0, 8);
+        }
+        return base.trim()
+                .toLowerCase()
+                .replaceAll("[^a-z0-9\\s-]", "")
+                .replaceAll("\\s+", "-")
+                .replaceAll("-+", "-");
     }
 }

@@ -19,6 +19,9 @@ public class IslandEventResponse {
     private String slug;
     private String title;
     private String dateText;
+    private java.time.LocalDate eventDate;
+    private java.time.LocalDate endDate;
+    private String category;
     private String badgeText;
     private String icon;
     private String description;
@@ -27,9 +30,15 @@ public class IslandEventResponse {
     private String youtubeVideoUrl;
     private String details;
     private Integer displayOrder;
-    private boolean isActive;
+    @com.fasterxml.jackson.annotation.JsonProperty("active")
+    private boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isActive")
+    public boolean getIsActive() {
+        return this.active;
+    }
 
     public static IslandEventResponse fromEntity(IslandEvent entity) {
         if (entity == null) return null;
@@ -38,6 +47,9 @@ public class IslandEventResponse {
                 .slug(entity.getSlug())
                 .title(entity.getTitle())
                 .dateText(entity.getDateText())
+                .eventDate(entity.getEventDate())
+                .endDate(entity.getEndDate())
+                .category(entity.getCategory())
                 .badgeText(entity.getBadgeText())
                 .icon(entity.getIcon())
                 .description(entity.getDescription())
@@ -46,7 +58,7 @@ public class IslandEventResponse {
                 .youtubeVideoUrl(entity.getYoutubeVideoUrl())
                 .details(entity.getDetails())
                 .displayOrder(entity.getDisplayOrder())
-                .isActive(entity.isActive())
+                .active(entity.isActive())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();

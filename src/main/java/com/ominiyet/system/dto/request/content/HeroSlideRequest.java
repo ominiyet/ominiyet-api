@@ -15,6 +15,8 @@ public class HeroSlideRequest {
     @NotBlank(message = "Image URL is required")
     private String imageUrl;
 
+    private String mobileImageUrl;
+
     @NotBlank(message = "Location tag is required")
     private String location;
 
@@ -48,6 +50,14 @@ public class HeroSlideRequest {
 
     @Builder.Default
     private Boolean showSecondaryButton = true;
+
+    private String whatsappText;
+    private String whatsappLink;
+    private Boolean showWhatsapp;
+
+    private String telegramText;
+    private String telegramLink;
+    private Boolean showTelegram;
 
     // Destination card
     private String destinationName;

@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public interface TourPackageService {
 
-    List<TourPackageResponse> getActivePackages(String category);
+    List<TourPackageResponse> getActivePackages();
 
     List<TourPackageResponse> getAllPackages();
 
@@ -24,5 +24,5 @@ public interface TourPackageService {
 
     TourPackageResponse toggleActive(UUID id);
 
-    void reorderPackages(List<UUID> ids);
+    void reorderPackages(List<UUID> orderedIds);
 }
