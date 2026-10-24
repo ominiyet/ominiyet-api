@@ -82,7 +82,11 @@ public class StorageServiceImpl implements StorageService {
         List<String> urls = new ArrayList<>();
         for (MultipartFile file : files) {
             if (file != null && !file.isEmpty()) {
-                urls.add(uploadFile(file, folder));
+                try {
+                    urls.add(uploadFile(file, folder));
+                } catch (Exception e) {
+                    log.error("Error uploading file in batch: {} - {}", file.getOriginalFilename(), e.getMessage());
+                }
             }
         }
         return urls;
