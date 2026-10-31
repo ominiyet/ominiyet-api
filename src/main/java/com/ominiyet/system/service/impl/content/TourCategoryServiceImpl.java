@@ -27,8 +27,61 @@ public class TourCategoryServiceImpl implements TourCategoryService {
     public List<TourCategoryResponse> getActiveCategories() {
         return tourCategoryRepository.findAllByIsActiveTrueOrderByDisplayOrderAsc()
                 .stream()
+                .filter(this::isNotOneDayCategory)
+                .sorted(this::compareCategoryDurationAsc)
                 .map(TourCategoryResponse::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    private boolean isNotOneDayCategory(TourCategory cat) {
+        if (cat == null) return false;
+        String slug = cat.getSlug() != null ? cat.getSlug().toLowerCase().trim() : "";
+        String name = cat.getName() != null ? cat.getName().toLowerCase().trim() : "";
+
+        if ("1-day".equals(slug) || "1-day-tours".equals(slug) || "1-day-tour".equals(slug) || "1day".equals(slug) || "1day-tours".equals(slug)) {
+            return false;
+        }
+        if (name.matches("^1\\s*day(\\s*tours?)?$")) {
+            return false;
+        }
+        return true;
+    }
+
+    private int extractCategoryDays(TourCategory cat) {
+        if (cat == null) return 999;
+        String text = ((cat.getName() != null ? cat.getName() : "") + " "
+                + (cat.getSlug() != null ? cat.getSlug() : "")).toLowerCase();
+
+        java.util.regex.Matcher rangeMatcher = java.util.regex.Pattern.compile("(\\d+)\\s*-\\s*(\\d+)[\\s-]*(?:days?|nights?)").matcher(text);
+        if (rangeMatcher.find()) {
+            return Integer.parseInt(rangeMatcher.group(2));
+        }
+
+        java.util.regex.Matcher singleMatcher = java.util.regex.Pattern.compile("(\\d+)\\s*day").matcher(text);
+        if (singleMatcher.find()) {
+            return Integer.parseInt(singleMatcher.group(1));
+        }
+
+        return 0;
+    }
+
+    private int compareCategoryDurationAsc(TourCategory a, TourCategory b) {
+        int daysA = extractCategoryDays(a);
+        int daysB = extractCategoryDays(b);
+
+        if (daysA > 0 && daysB > 0) {
+            if (daysA != daysB) return Integer.compare(daysA, daysB);
+            int orderA = a.getDisplayOrder() != null ? a.getDisplayOrder() : 999;
+            int orderB = b.getDisplayOrder() != null ? b.getDisplayOrder() : 999;
+            return Integer.compare(orderA, orderB);
+        }
+
+        if (daysA == 0 && daysB > 0) return -1;
+        if (daysB == 0 && daysA > 0) return 1;
+
+        int orderA = a.getDisplayOrder() != null ? a.getDisplayOrder() : 999;
+        int orderB = b.getDisplayOrder() != null ? b.getDisplayOrder() : 999;
+        return Integer.compare(orderA, orderB);
     }
 
     @Override

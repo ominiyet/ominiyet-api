@@ -10,6 +10,10 @@ public interface TourPackageService {
 
     List<TourPackageResponse> getActivePackages();
 
+    List<TourPackageResponse> getOneDayPackages();
+
+    List<TourPackageResponse> getPackagesByCategory(String category);
+
     List<TourPackageResponse> getAllPackages();
 
     TourPackageResponse getPackageById(UUID id);

@@ -27,8 +27,114 @@ public class TourPackageServiceImpl implements TourPackageService {
     public List<TourPackageResponse> getActivePackages() {
         return tourPackageRepository.findAllByIsActiveTrueOrderByDisplayOrderAsc()
                 .stream()
+                .filter(this::isNotOneDayTour)
+                .sorted(this::comparePackageDurationAsc)
                 .map(TourPackageResponse::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TourPackageResponse> getOneDayPackages() {
+        return tourPackageRepository.findAllByIsActiveTrueOrderByDisplayOrderAsc()
+                .stream()
+                .filter(pkg -> !isNotOneDayTour(pkg))
+                .map(TourPackageResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TourPackageResponse> getPackagesByCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return getActivePackages();
+        }
+        String cat = category.trim().toLowerCase();
+        if ("1-day".equals(cat) || "1-day-tours".equals(cat) || "1-day-tour".equals(cat) || "1day".equals(cat) || "1day-tours".equals(cat)) {
+            return getOneDayPackages();
+        }
+        return tourPackageRepository.findAllByCategoryAndIsActiveTrueOrderByDisplayOrderAsc(cat)
+                .stream()
+                .filter(this::isNotOneDayTour)
+                .sorted(this::comparePackageDurationAsc)
+                .map(TourPackageResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    private boolean isNotOneDayTour(TourPackage pkg) {
+        if (pkg == null) return false;
+        String cat = pkg.getCategory() != null ? pkg.getCategory().toLowerCase().trim() : "";
+        String catLabel = pkg.getCategoryLabel() != null ? pkg.getCategoryLabel().toLowerCase().trim() : "";
+        String days = pkg.getDays() != null ? pkg.getDays().toLowerCase().trim() : "";
+
+        // Multi-day ranges like 1 - 2 Days are NOT 1-day tours
+        boolean hasRange = (cat + " " + catLabel + " " + days).matches(".*\\d+\\s*-\\s*\\d+.*");
+        if (hasRange) {
+            return true;
+        }
+
+        if ("1-day".equals(cat) || "1-day-tours".equals(cat) || "1-day-tour".equals(cat) || "1day".equals(cat) || "1day-tours".equals(cat)) {
+            return false;
+        }
+        if ("1 day".equals(catLabel) || "1 day tour".equals(catLabel) || "1 day tours".equals(catLabel) || "1-day".equals(catLabel) || "1-day-tours".equals(catLabel)) {
+            return false;
+        }
+        if (cat.matches("^1\\s*day(\\s*tours?)?$") || catLabel.matches("^1\\s*day(\\s*tours?)?$")) {
+            return false;
+        }
+        if (days.matches("^1\\s*day.*") && !days.contains("night")) {
+            return false;
+        }
+        if (days.contains("1 day") && !days.contains("night")) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private int extractDurationDays(TourPackage pkg) {
+        if (pkg == null) return 999;
+        String combined = ((pkg.getCategoryLabel() != null ? pkg.getCategoryLabel() : "") + " "
+                + (pkg.getCategory() != null ? pkg.getCategory() : "") + " "
+                + (pkg.getDays() != null ? pkg.getDays() : "")).toLowerCase();
+
+        java.util.regex.Matcher rangeMatcher = java.util.regex.Pattern.compile("(\\d+)\\s*-\\s*(\\d+)[\\s-]*(?:days?|nights?)").matcher(combined);
+        if (rangeMatcher.find()) {
+            return Integer.parseInt(rangeMatcher.group(2));
+        }
+
+        java.util.regex.Matcher daysMatcher = java.util.regex.Pattern.compile("(\\d+)\\s*days?").matcher(combined);
+        if (daysMatcher.find()) {
+            return Integer.parseInt(daysMatcher.group(1));
+        }
+
+        java.util.regex.Matcher nightsMatcher = java.util.regex.Pattern.compile("(\\d+)\\s*nights?").matcher(combined);
+        if (nightsMatcher.find()) {
+            return Integer.parseInt(nightsMatcher.group(1)) + 1;
+        }
+
+        return 0;
+    }
+
+    private int comparePackageDurationAsc(TourPackage a, TourPackage b) {
+        int daysA = extractDurationDays(a);
+        int daysB = extractDurationDays(b);
+
+        if (daysA > 0 && daysB > 0) {
+            if (daysA != daysB) return Integer.compare(daysA, daysB);
+            int orderA = a.getDisplayOrder() != null ? a.getDisplayOrder() : 999;
+            int orderB = b.getDisplayOrder() != null ? b.getDisplayOrder() : 999;
+            if (orderA != orderB) return Integer.compare(orderA, orderB);
+            return a.getTitle().compareToIgnoreCase(b.getTitle());
+        }
+
+        if (daysA == 0 && daysB > 0) return -1;
+        if (daysB == 0 && daysA > 0) return 1;
+
+        int orderA = a.getDisplayOrder() != null ? a.getDisplayOrder() : 999;
+        int orderB = b.getDisplayOrder() != null ? b.getDisplayOrder() : 999;
+        if (orderA != orderB) return Integer.compare(orderA, orderB);
+        return a.getTitle().compareToIgnoreCase(b.getTitle());
     }
 
     @Override

@@ -20,12 +20,27 @@ public class PublicPackageController {
     private final TourPackageService tourPackageService;
 
     /**
-     * Get all active packages sorted by display order.
+     * Get all active packages sorted by display order, or filter by category.
      */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<TourPackageResponse>>> getActivePackages() {
-        List<TourPackageResponse> packages = tourPackageService.getActivePackages();
+    public ResponseEntity<ApiResponse<List<TourPackageResponse>>> getActivePackages(
+            @RequestParam(required = false) String category) {
+        List<TourPackageResponse> packages;
+        if (category != null && !category.isBlank()) {
+            packages = tourPackageService.getPackagesByCategory(category);
+        } else {
+            packages = tourPackageService.getActivePackages();
+        }
         return ResponseEntity.ok(ApiResponse.ok("Active tour packages retrieved successfully.", packages));
+    }
+
+    /**
+     * Get all active 1-day tour packages.
+     */
+    @GetMapping("/one-day")
+    public ResponseEntity<ApiResponse<List<TourPackageResponse>>> getOneDayPackages() {
+        List<TourPackageResponse> packages = tourPackageService.getOneDayPackages();
+        return ResponseEntity.ok(ApiResponse.ok("Active 1-day tour packages retrieved successfully.", packages));
     }
 
     /**
